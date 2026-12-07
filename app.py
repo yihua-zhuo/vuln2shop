@@ -8,6 +8,8 @@ from functools import wraps
 from flask import Flask, abort, flash, g, redirect, render_template, request, session, url_for
 from werkzeug.security import check_password_hash, generate_password_hash
 
+import receipts
+
 
 def get_db():
     if 'db' not in g:
@@ -156,6 +158,8 @@ def create_app(config=None):
             db.executemany('INSERT INTO order_items VALUES (?, ?, ?, ?)',
                            [(oid, i['name'], i['price_cents'], i['quantity']) for i in items])
             db.execute('DELETE FROM cart WHERE user_id = ?', (g.user['id'],))
+        receipts.notify_payment_gateway(receipts.sign_receipt(
+            {'order_id': oid, 'user_id': g.user['id'], 'total_cents': total}))
         flash(f'订单 #{oid} 已创建，本演示不收取付款。')
         return redirect(url_for('orders'))
 
@@ -180,8 +184,27 @@ def create_app(config=None):
             'SELECT * FROM order_items WHERE order_id = ?', (oid,)).fetchall())
         return render_template('orders.html', orders=[order])
 
+    @app.get('/orders/<int:oid>/receipt')
+    @login_required
+    def order_receipt(oid):
+        row = get_db().execute('SELECT * FROM orders WHERE id = ? AND user_id = ?',
+                               (oid, g.user['id'])).fetchone()
+        if row is None:
+            abort(404)
+        items = get_db().execute('SELECT * FROM order_items WHERE order_id = ?', (oid,)).fetchall()
+        return receipts.sign_receipt({
+            'order_id': row['id'], 'user_id': row['user_id'], 'total_cents': row['total_cents'],
+            'items': [dict(i) for i in items],
+        })
+
+    @app.get('/receipts/public-key')
+    def receipt_public_key():
+        return receipts.public_key_pem(), 200, {'Content-Type': 'application/x-pem-file'}
+
     return app
 
 
 if __name__ == '__main__':
-    create_app().run(host='127.0.0.1', port=5000, debug=False)
+    cert, key = os.environ.get('SHOP_TLS_CERT'), os.environ.get('SHOP_TLS_KEY')
+    tls = receipts.server_tls_context(cert, key) if cert and key else None
+    create_app().run(host='127.0.0.1', port=5000, debug=False, ssl_context=tls)

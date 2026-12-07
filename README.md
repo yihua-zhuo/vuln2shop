@@ -17,6 +17,7 @@ python3 -m venv .venv
 ## 文件
 
 - `app.py`：应用、认证、购物车和订单路由。
+- `receipts.py`：订单回执签名（RSA）、支付网关通知与 TLS 设置。
 - `schema.sql`：五张表与四件示例商品。
 - `templates/`、`static/style.css`：中文页面与响应式样式，无前端构建步骤。
 - `test_app.py`：自动化测试。
@@ -27,4 +28,4 @@ python3 -m venv .venv
 .venv/bin/python -m unittest -v
 ```
 
-可选环境变量：`SHOP_DB_PATH` 指定 SQLite 路径（默认 `data/shop.db`）；`SHOP_SECRET_KEY` 指定会话密钥（不设置时每次启动随机生成，旧登录会失效）。默认仅监听本机 5000 端口。
+可选环境变量：`SHOP_DB_PATH` 指定 SQLite 路径（默认 `data/shop.db`）；`SHOP_SECRET_KEY` 指定会话密钥（不设置时每次启动随机生成，旧登录会失效）。默认仅监听本机 5000 端口。`SHOP_TLS_CERT` / `SHOP_TLS_KEY` 同时设置时以 HTTPS 启动；`SHOP_PAYMENT_WEBHOOK` 设置后下单会把签名回执推送到该地址。

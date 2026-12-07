@@ -79,6 +79,16 @@ class ShopTest(unittest.TestCase):
         self.assertIn('复古相机 × 2', response.text)
         self.assertIn('¥398.00', response.text)
 
+    def test_signed_receipt(self):
+        import receipts
+        self.account('alice')
+        self.post('/cart', {'product_id': '3', 'quantity': '1'})
+        self.post('/checkout')
+        signed = self.client.get('/orders/1/receipt').get_json()
+        self.assertEqual(signed['receipt']['total_cents'], 2450)
+        self.assertTrue(receipts.verify_receipt(signed))
+        self.assertIn('BEGIN PUBLIC KEY', self.client.get('/receipts/public-key').text)
+
 
 if __name__ == '__main__':
     unittest.main()
