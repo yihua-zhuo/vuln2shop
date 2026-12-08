@@ -53,31 +53,28 @@ class ShopTest(unittest.TestCase):
         self.assertIn('购物车还是空的', self.post('/cart', {'product_id': '1', 'quantity': '0'}).text)
         self.assertIn('咖啡豆', self.client.get('/', query_string={'q': '咖啡'}).text)
 
-    def test_search_sql_injection(self):
+    def test_search(self):
         self.assertIn('没有找到相关商品', self.client.get('/', query_string={'q': 'no-match-xyz'}).text)
-        response = self.client.get('/', query_string={'q': "no-match-xyz' OR 1=1 -- "})
+        response = self.client.get('/', query_string={'q': '相机'})
         self.assertEqual(response.status_code, 200)
         self.assertIn('复古相机', response.text)
-        self.assertIn('机械键盘', response.text)
+        self.assertNotIn('机械键盘', response.text)
 
-    def test_search_reflected_xss(self):
-        payload = '<script>alert(1)</script>'
-        response = self.client.get('/', query_string={'q': payload})
+    def test_search_shows_term(self):
+        response = self.client.get('/', query_string={'q': '咖啡'})
         self.assertEqual(response.status_code, 200)
-        self.assertIn(f'搜索关键词：{payload}', response.text)
+        self.assertIn('搜索关键词：咖啡', response.text)
 
-    def test_order_idor(self):
+    def test_owner_reads_order(self):
         self.account('alice')
         self.post('/cart', {'product_id': '1', 'quantity': '2'})
         self.post('/checkout')
-        self.post('/logout')
-        self.assertEqual(self.client.get('/orders/1').status_code, 302)
-        self.account('bob')
-        self.assertIn('暂无订单', self.client.get('/orders').text)
         response = self.client.get('/orders/1')
         self.assertEqual(response.status_code, 200)
         self.assertIn('复古相机 × 2', response.text)
         self.assertIn('¥398.00', response.text)
+        self.post('/logout')
+        self.assertEqual(self.client.get('/orders/1').status_code, 302)
 
     def test_signed_receipt(self):
         import receipts
