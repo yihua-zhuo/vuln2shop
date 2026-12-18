@@ -28,6 +28,11 @@ def login_required(view):
     return wrapped
 
 
+def escape_like_term(term):
+    """Escape SQL LIKE wildcards so search terms are matched literally."""
+    return term.replace('\\', '\\\\').replace('%', '\\%').replace('_', '\\_')
+
+
 def create_app(config=None):
     app = Flask(__name__)
     app.config.update(
@@ -70,7 +75,7 @@ def create_app(config=None):
     @app.get('/')
     def index():
         q = request.args.get('q', '').strip()
-        search = q.replace('\\', '\\\\').replace('%', '\\%').replace('_', '\\_')
+        search = escape_like_term(q)
         products = get_db().execute(
             "SELECT * FROM products WHERE name LIKE ? ESCAPE '\\' "
             "OR description LIKE ? ESCAPE '\\' ORDER BY id",
