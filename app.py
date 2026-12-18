@@ -63,6 +63,14 @@ def create_app(config=None):
             if not secrets.compare_digest(session['csrf'].encode(), supplied.encode()):
                 abort(400, '表单已过期，请刷新页面后重试。')
 
+    @app.after_request
+    def set_content_security_policy(response):
+        response.headers['Content-Security-Policy'] = (
+            "default-src 'self'; object-src 'none'; base-uri 'self'; "
+            "frame-ancestors 'none'; form-action 'self'"
+        )
+        return response
+
     @app.template_filter('money')
     def money(value):
         return f'¥{value // 100}.{value % 100:02d}'
