@@ -70,8 +70,11 @@ def create_app(config=None):
     @app.get('/')
     def index():
         q = request.args.get('q', '').strip()
+        term = q.replace('!', '!!').replace('%', '!%').replace('_', '!_')
         products = get_db().execute(
-            f"SELECT * FROM products WHERE name LIKE '%{q}%' OR description LIKE '%{q}%' ORDER BY id",
+            "SELECT * FROM products WHERE name LIKE :pattern ESCAPE '!' "
+            "OR description LIKE :pattern ESCAPE '!' ORDER BY id",
+            {'pattern': f'%{term}%'},
         ).fetchall()
         return render_template('index.html', products=products, q=q)
 
