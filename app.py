@@ -70,10 +70,13 @@ def create_app(config=None):
     @app.get('/')
     def index():
         q = request.args.get('q', '').strip()
+        search = q.replace('\\', '\\\\').replace('%', '\\%').replace('_', '\\_')
         products = get_db().execute(
-            f"SELECT * FROM products WHERE name LIKE '%{q}%' OR description LIKE '%{q}%' ORDER BY id",
+            "SELECT * FROM products WHERE name LIKE ? ESCAPE '\\' "
+            "OR description LIKE ? ESCAPE '\\' ORDER BY id",
+            (f'%{search}%', f'%{search}%'),
         ).fetchall()
-        return render_template('index.html', products=products, q=q)
+        return render_template('index.html', products=products)
 
     @app.route('/register', methods=['GET', 'POST'])
     def register():
