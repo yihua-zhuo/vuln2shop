@@ -70,10 +70,10 @@ def create_app(config=None):
     @app.get('/')
     def index():
         q = request.args.get('q', '').strip()
-        search = f'%{q}%'
+        name_param = f'%{q}%'
         products = get_db().execute(
             'SELECT * FROM products WHERE name LIKE ? OR description LIKE ? ORDER BY id',
-            (search, search),
+            (name_param, name_param),
         ).fetchall()
         return render_template('index.html', products=products, q=q)
 
