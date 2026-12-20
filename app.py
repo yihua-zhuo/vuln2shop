@@ -67,6 +67,14 @@ def create_app(config=None):
     def money(value):
         return f'¥{value // 100}.{value % 100:02d}'
 
+    @app.after_request
+    def set_content_security_policy(response):
+        response.headers['Content-Security-Policy'] = (
+            "default-src 'self'; object-src 'none'; base-uri 'self'; "
+            "frame-ancestors 'none'; form-action 'self'"
+        )
+        return response
+
     @app.get('/')
     def index():
         q = request.args.get('q', '').strip()
